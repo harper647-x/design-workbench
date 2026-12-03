@@ -1,12 +1,11 @@
 ---
 name: design-workbench
 description: >-
-  Universal AI-native UI/UX design workbench skill for any mobile or web product
-  (inspired by TaoDesign knowledge engineering). Automatically bootstraps BOTH
-  hard design tokens (Text Styles, color variables, components) AND soft visual
-  DNA (`style-profile.md`: photography vs 3D vs flat vector vs line icons,
-  density, empty-state style, localization) by inspecting real project screens.
-  Silently researches peer visual patterns for high-priority Tier 1 tasks and
+  Universal AI-native UI/UX design workbench skill for any mobile or web
+  product. Automatically bootstraps BOTH hard design tokens (Text Styles, color
+  variables, components) AND soft visual DNA (`style-profile.md`: photography vs
+  3D vs flat vector vs line icons, density, empty-state style, localization) by
+  inspecting real project screens. Silently researches peer visual patterns for high-priority Tier 1 tasks and
   translates them through the host project's `style-profile.md` before
   outputting UI proposals directly—either into a non-destructive Figma sandbox
   page (when Figma MCP + fileKey are connected) OR as a self-contained
