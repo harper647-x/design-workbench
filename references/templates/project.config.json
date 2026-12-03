@@ -1,0 +1,27 @@
+{
+  "projectName": "YOUR_PROJECT_NAME",
+  "platform": "iOS / Android / Web",
+  "defaultViewport": {
+    "width": 375,
+    "height": 812
+  },
+  "figma": {
+    "fileKey": "",
+    "fileName": "",
+    "protectedPages": [
+      { "id": "0:1", "name": "Production / Main", "reason": "Never mutate online production screens" }
+    ],
+    "componentLibraryPages": [],
+    "sandboxPage": {
+      "id": "",
+      "name": "AI Drafts",
+      "columnX": 0,
+      "sectionGapY": 160
+    }
+  },
+  "defaults": {
+    "variantCount": "2-3",
+    "minReadableFontSize": 12,
+    "language": "en"
+  }
+}
