@@ -8,10 +8,12 @@ description: >-
   density, empty-state style, localization) by inspecting real project screens.
   Silently researches peer visual patterns for high-priority Tier 1 tasks and
   translates them through the host project's `style-profile.md` before
-  outputting UI proposals directly. Enforces cross-project craft principles
-  (`UNIV-001`..`UNIV-005`), business-first state completeness, mandatory
-  programmatic & visual Design Lint, non-destructive Figma sandbox output, and
-  Git-shareable rule distillation.
+  outputting UI proposals directly—either into a non-destructive Figma sandbox
+  page (when Figma MCP + fileKey are connected) OR as a self-contained
+  interactive HTML multi-variant preview (automatic fallback when Figma/Figma
+  MCP is unavailable or when HTML is requested). Enforces cross-project craft
+  principles (`UNIV-001`..`UNIV-005`), business-first state completeness,
+  mandatory Design Lint, and Git-shareable rule distillation.
 ---
 
 # Design Workbench (Universal AI-Native Design Skill · v2.0)
@@ -58,15 +60,17 @@ and `<workspace>/.design-workbench/style-profile.md` exist.
 - **If BOTH exist** (and `styleProfileConfirmed === true`): Proceed directly to Phase 1.
 - **If MISSING (or `styleProfileConfirmed === false`)**:
   1. Ask the user **one concise onboarding question**:
-     - Their target **Figma file URL** (or confirm code-only repo / reference
-       screenshots), which **sandbox/draft page** AI proposals should be placed
-       on, a 1-sentence summary of the product's business & target users, and
-       2–4 optional **peer benchmark apps** (`businessContext.benchmarkProducts`).
+     - Their target **Figma file URL** (optional — skip if the user has no Figma
+       file or no Figma MCP connected; the workbench automatically falls back
+       to standalone interactive HTML output), which **sandbox/draft page** AI
+       proposals should go to (if using Figma), a 1-sentence summary of the
+       product's business & target users, and 2–4 optional **peer benchmark
+       apps** (`businessContext.benchmarkProducts`).
   2. Scaffold `<workspace>/.design-workbench/` by running:
      ```bash
      python <skill-dir>/scripts/distill_rule.py init --project-dir "<workspace>"
      ```
-  3. **If Figma MCP is connected**:
+  3. **If Figma MCP is connected AND user provides a Figma URL**:
      - Load `figma-use` (mandatory prerequisite) and call `create_session` if supported.
      - Run the read-only discovery script [`references/bootstrap-script.js`](./references/bootstrap-script.js)
        via `use_figma` against the user's `fileKey`.
@@ -79,9 +83,13 @@ and `<workspace>/.design-workbench/style-profile.md` exist.
        visually inspect them with `read_file` to synthesize `.design-workbench/style-profile.md`
        (visual medium for Tier 1/2/3, empty-state style, corner radius, density,
        icon style, UI language & currency).
-  4. **If Code-only (no Figma)**:
-     - Scan `tailwind.config.*`, CSS variables, UI components, and any user-provided
-       screenshots to populate `tokens.json`, `components.md`, and `style-profile.md`.
+  4. **If No Figma / No Figma MCP Connected (HTML Mode)**:
+     - Set `"outputMode": "html"` (or keep `"auto"`) in `project.config.json`.
+     - Scan any codebase style files (`tailwind.config.*`, CSS variables,
+       theme tokens, UI components) AND inspect any screenshots/references the
+       user shared via `read_file` to populate `tokens.json`, `components.md`,
+       and `style-profile.md` (if starting from scratch with only a product
+       description, propose a clean `style-profile.md` aligned with the domain).
   5. **10-Second Confirmation Gate**: Present a crisp summary of:
      - Protected production pages vs. `sandboxPage`
      - Extracted Typography & Brand Tokens
@@ -147,37 +155,64 @@ Perform fast, silent competitive benchmarking without interrupting the user:
 ---
 
 ### Phase 2: Generate Multi-Variant Proposals
-- **Deterministic small edits** (copy/token/padding tweak): Patch target nodes directly.
+- **Deterministic small edits** (copy/token/padding tweak): Patch target nodes or
+  code directly.
 - **New layouts, modules, or Tier 1 flows**: Generate **2–3 structured variants**
   (and companion states if flow-critical) side by side.
-- **Figma Output**:
-  - Load `figma-use` (and `figma-generate-design` for composed screens) before `use_figma`.
-  - Follow [`references/figma-sync-checklist.md`](./references/figma-sync-checklist.md).
-  - Clone real production frames onto `sandboxPage` inside a neatly labeled Section.
-  - Bind **100% of new UI text nodes** to Local Text Styles via `await t.setTextStyleIdAsync(style.id)` (when `hasLocalTextStyles === true`), respecting platform readability (`>= 12px`, `UNIV-002`).
-  - Match visual medium strictly to `style-profile.md` (and never fake hero art with crude SVG blocks, `UNIV-004`).
-  - Clean up temporary `generate_image` frames on page 0 after extracting `imageHash`.
-- **Web / Code-as-Canvas Preview**:
-  - Build a clean self-contained HTML/React preview strictly using Flexbox and
-    tokens from `.design-workbench/tokens.json` for 1:1 engineering handoff.
+- **Select Delivery Mode (`project.config.json` -> `outputMode`)**:
+  - **Mode A — Figma Output** *(when Figma MCP is connected AND `figma.fileKey` is configured, unless user explicitly asks for HTML)*:
+    - Load `figma-use` (and `figma-generate-design` for composed screens) before `use_figma`.
+    - Follow [`references/figma-sync-checklist.md`](./references/figma-sync-checklist.md).
+    - Clone real production frames onto `sandboxPage` inside a neatly labeled Section.
+    - Bind **100% of new UI text nodes** to Local Text Styles via `await t.setTextStyleIdAsync(style.id)` (when `hasLocalTextStyles === true`), respecting platform readability (`>= 12px`, `UNIV-002`).
+    - Match visual medium strictly to `style-profile.md` (and never fake hero art with crude SVG blocks, `UNIV-004`).
+    - Clean up temporary `generate_image` frames on page 0 after extracting `imageHash`.
+  - **Mode B — Standalone Interactive HTML Output** *(automatic fallback when user has NO Figma file, NO Figma MCP connected, OR explicitly requests HTML)*:
+    - Write a single **self-contained, zero-build HTML file** into
+      `<workspace>/<htmlOutputDir>/<feature>-preview.html` (default
+      `.design-workbench/previews/<feature>-preview.html`) that opens cleanly
+      directly in any browser (`file://` or local static server).
+    - Render all **2–3 variants** side-by-side in authentic viewport frames
+      (`defaultViewport` from `project.config.json`, e.g., `375×812` mobile
+      mockups or responsive desktop switcher for Web apps), topped by a concise
+      comparison header.
+    - Include working **vanilla JS interactive state controls** (e.g., modal
+      trigger/dismiss, claimable -> claimed state, empty/default toggle, tab
+      switches) with zero external build tools.
+    - Define `:root` CSS variables mapped **1:1** from `.design-workbench/tokens.json`,
+      build strictly with **Flexbox & CSS Grid** (ready for engineering handoff
+      or later Figma porting), enforce `>= 12px` readable typography (`UNIV-002`),
+      and honor `.design-workbench/style-profile.md` (`UNIV-004` — use generated/real
+      images or clean CSS/HTML layout rather than crude hand-coded SVG hero art).
 
 ---
 
 ### Phase 3: Mandatory Visual & Rule Self-Audit (Design Lint)
-Run both checks from [`references/figma-sync-checklist.md`](./references/figma-sync-checklist.md):
-1. **Programmatic Audit**: Verify `unboundCount === 0` (when file has Local Text
-   Styles), `minFontSize >= 12`, and `zeroWidthTexts === 0`.
-2. **Visual Audit**: Capture **one** high-res screenshot (`get_screenshot`,
-   `maxDimension: 1600–2400`) and inspect via `read_file` for zero clipping,
-   zero overlap, zero blending seams, crisp contrast, authentic business copy,
-   and 100% visual alignment with `style-profile.md`.
+Run the checks matching your output mode:
+1. **Figma Mode** (per [`references/figma-sync-checklist.md`](./references/figma-sync-checklist.md)):
+   - Programmatic check: `unboundCount === 0` (when file has Local Text Styles),
+     `minFontSize >= 12`, `zeroWidthTexts === 0`.
+   - Visual check: capture **one** high-res screenshot (`get_screenshot`,
+     `maxDimension: 1600–2400`) and inspect via `read_file` for zero clipping,
+     zero overlap, zero blending seams, crisp contrast, authentic business copy,
+     and 100% alignment with `style-profile.md`.
+2. **HTML Mode**:
+   - Inspect generated HTML/CSS to confirm `tokens.json` CSS variable mapping,
+     `font-size >= 12px` on all readable text, responsive Flexbox/Grid overflow
+     safety (`overflow-wrap`, zero horizontal clipping), and valid local/inline
+     assets (no broken image paths).
+   - When a browser preview/screenshot tool is available in the client, capture a
+     screenshot of the rendered HTML page and visually inspect it via `read_file`.
 3. If any defect appears, run one targeted fix pass and verify once.
 
 ---
 
 ### Phase 4: Deliver & Compare
-- Deliver clickable Figma deep links (or preview artifacts) with a concise
-  comparison table (variant intent, trade-offs, recommendation, and key audit checks).
+- Deliver clickable Figma deep links **or** clickable local `.html` file links
+  (`file:///...`), along with a concise comparison table (variant intent,
+  trade-offs, recommendation, and key audit checks). If in HTML mode, remind the
+  user they can open the `.html` file directly in any browser to click through
+  the variants and interactive states.
 
 ---
 

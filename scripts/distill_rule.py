@@ -167,9 +167,11 @@ def cmd_doctor(args: argparse.Namespace) -> int:
             try:
                 cfg = json.loads(cfg_file.read_text(encoding="utf-8"))
                 fig = cfg.get("figma", {})
+                output_mode = cfg.get("outputMode", "auto")
                 file_key = fig.get("fileKey") or "(unset)"
                 sandbox_id = (fig.get("sandboxPage") or {}).get("id") or "(unset)"
                 confirmed = cfg.get("styleProfileConfirmed", False)
+                print(f"  Output mode      : {output_mode}")
                 print(f"  Figma fileKey    : {file_key}")
                 print(f"  Sandbox page ID  : {sandbox_id}")
                 print(f"  Style confirmed  : {confirmed}")

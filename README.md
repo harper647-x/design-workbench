@@ -5,7 +5,8 @@ AI-Native UI/UX 设计工作台 Skill，适用于 Antigravity、Cursor、Codex�
 ## 功能说明
 
 - **自动建模项目规范**：首次接入时自动扫描 Figma（或前端代码库），提取字阶、颜色变量、母版组件，并采样原项目真实页面生成视觉风格档案（`style-profile.md`）。
-- **风格同源的多方案出稿**：不改动生产页面，在独立试稿页克隆真实业务上下文生成设计方案；高优核心需求会自动静默调研同类产品视觉结构，结合本项目 `style-profile.md` 与 `tokens.json` 直接输出风格同源的 UI 方案。
+- **双模式交付（Figma / 独立 HTML）**：连接了 Figma MCP 时直接在独立试稿页出稿；若没有 Figma 或未配置 Figma MCP，自动降级输出零构建、可直接在浏览器打开交互的多方案 HTML 预览页。
+- **风格同源的多方案出稿**：不改动生产页面，在真实业务上下文中生成设计方案；高优核心需求会自动静默调研同类产品视觉结构，结合本项目 `style-profile.md` 与 `tokens.json` 直接输出风格同源的 UI 方案。
 - **出稿强制走查（Design Lint）**：自动校验本地 Text Styles 绑定与可读字号，并在交付前截取高清图片完成视觉排错。
 - **团队规则沉淀**：将评审修改意见蒸馏为项目级规则文件（`.design-workbench/rules.md`），随 Git 仓库共享复用。
 
@@ -69,14 +70,18 @@ mkdir -p ~/.agents/skills && curl -fsSL https://github.com/harper647-x/design-wo
 python ~/.agents/skills/design-workbench/scripts/distill_rule.py doctor
 ```
 
-> 如需直接读写 Figma 画布与截图走查，请在客户端配置官方 Figma MCP；纯代码项目可直接使用。
+> 如需直接写入 Figma 画布与截图走查，请在客户端配置官方 Figma MCP；未连接 Figma MCP 时默认自动输出单文件交互式 HTML 预览页。
 
 ## 使用
 
-1. **初始化项目**
+1. **初始化项目（Figma 或无 Figma 均可）**
 
    ```text
+   # 有 Figma：
    用 design-workbench 初始化项目，Figma 链接：https://www.figma.com/design/xxxxxx/...，试稿输出到「AI Drafts」页面。
+
+   # 无 Figma / 未连 Figma MCP（自动输出 HTML）：
+   我没有 Figma，用 design-workbench 扫描当前项目样式（或参考截图）初始化规范，并输出 HTML 多方案预览。
    ```
 
 2. **生成设计稿**

@@ -1,6 +1,8 @@
 {
   "projectName": "YOUR_PROJECT_NAME",
   "platform": "iOS / Android / Web",
+  "outputMode": "auto",
+  "htmlOutputDir": ".design-workbench/previews",
   "styleProfileConfirmed": false,
   "businessContext": {
     "industry": "",
