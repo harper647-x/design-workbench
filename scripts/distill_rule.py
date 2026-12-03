@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 """
 design-workbench CLI — Zero-dependency, cross-platform utility for:
-  1. `init`: Scaffold `<project>/.design-workbench/` from templates (safe, non-destructive).
-  2. `add`:  Persist a distilled design rule into project `.design-workbench/rules.md` (PROJ-XXX)
-             or global `references/universal-rules.md` (UNIV-XXX with `--global`).
-  3. `list`: Display active universal rules and project-specific rules.
+  1. `init`:   Scaffold `<project>/.design-workbench/` from templates (safe, non-destructive).
+  2. `add`:    Persist a distilled design rule into project `.design-workbench/rules.md` (PROJ-XXX)
+               or global `references/universal-rules.md` (UNIV-XXX with `--global`).
+  3. `list`:   Display active universal rules and project-specific rules.
+  4. `doctor`: Verify skill integrity, Python runtime, and target project pack status.
 """
 
 from __future__ import annotations
 
 import argparse
 import datetime as dt
+import json
 import re
 import shutil
 import sys
@@ -19,6 +21,18 @@ from pathlib import Path
 SKILL_ROOT = Path(__file__).resolve().parent.parent
 TEMPLATES_DIR = SKILL_ROOT / "references" / "templates"
 UNIVERSAL_RULES_FILE = SKILL_ROOT / "references" / "universal-rules.md"
+REQUIRED_SKILL_FILES = [
+    "SKILL.md",
+    "references/universal-rules.md",
+    "references/bootstrap-script.js",
+    "references/figma-sync-checklist.md",
+    "references/templates/project.config.json",
+    "references/templates/tokens.json",
+    "references/templates/components.md",
+    "references/templates/style-profile.md",
+    "references/templates/rules.md",
+    "references/templates/eval-cases.md",
+]
 
 
 def resolve_project_pack(project_dir: str) -> Path:
@@ -123,6 +137,54 @@ def cmd_list(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_doctor(args: argparse.Namespace) -> int:
+    """Verify skill installation, Python runtime, and optional project pack status."""
+    py_ver = sys.version_info
+    py_ok = py_ver >= (3, 8)
+    print(f"=== Design Workbench Doctor ===")
+    print(f"Skill Root   : {SKILL_ROOT}")
+    print(f"Python       : {py_ver.major}.{py_ver.minor}.{py_ver.micro} ({'OK' if py_ok else 'ERROR: require >= 3.8'})")
+    print(f"Git (opt.)   : {shutil.which('git') or 'not found in PATH (optional — no-git install works fine)'}")
+
+    missing = [rel for rel in REQUIRED_SKILL_FILES if not (SKILL_ROOT / rel).exists()]
+    univ_rules = parse_rules(UNIVERSAL_RULES_FILE)
+    print(f"Skill Files  : {len(REQUIRED_SKILL_FILES) - len(missing)}/{len(REQUIRED_SKILL_FILES)} present")
+    if missing:
+        for rel in missing:
+            print(f"  [MISSING] {rel}")
+    print(f"Universal    : {len(univ_rules)} rules loaded from universal-rules.md")
+
+    pack_dir = resolve_project_pack(args.project_dir)
+    print(f"\nProject Pack : {pack_dir}")
+    if not pack_dir.exists():
+        print("  Status     : Not initialized in this workspace yet (run `init` or ask AI to run Phase 0).")
+    else:
+        cfg_file = pack_dir / "project.config.json"
+        style_file = pack_dir / "style-profile.md"
+        rules_file = pack_dir / "rules.md"
+        print(f"  style-profile.md : {'present' if style_file.exists() else 'missing'}")
+        if cfg_file.exists():
+            try:
+                cfg = json.loads(cfg_file.read_text(encoding="utf-8"))
+                fig = cfg.get("figma", {})
+                file_key = fig.get("fileKey") or "(unset)"
+                sandbox_id = (fig.get("sandboxPage") or {}).get("id") or "(unset)"
+                confirmed = cfg.get("styleProfileConfirmed", False)
+                print(f"  Figma fileKey    : {file_key}")
+                print(f"  Sandbox page ID  : {sandbox_id}")
+                print(f"  Style confirmed  : {confirmed}")
+            except json.JSONDecodeError as exc:
+                print(f"  project.config.json : INVALID JSON ({exc})")
+        else:
+            print("  project.config.json : missing")
+        proj_rules = parse_rules(rules_file)
+        print(f"  Project rules    : {len(proj_rules)} rules")
+
+    healthy = py_ok and not missing
+    print(f"\nOverall      : {'HEALTHY' if healthy else 'UNHEALTHY'}")
+    return 0 if healthy else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="distill_rule.py",
@@ -149,6 +211,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_list = sub.add_parser("list", help="List universal and project-specific rules")
     p_list.add_argument("--project-dir", default=".", help="Target workspace root (default: .)")
     p_list.set_defaults(func=cmd_list)
+
+    p_doc = sub.add_parser("doctor", help="Check skill installation health and workspace pack status")
+    p_doc.add_argument("--project-dir", default=".", help="Target workspace root (default: .)")
+    p_doc.set_defaults(func=cmd_doctor)
 
     return p
 

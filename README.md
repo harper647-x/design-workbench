@@ -1,22 +1,18 @@
-# Design Workbench — 通用 AI-Native 设计工作台 Skill
+# Design Workbench (v2.0) — 通用 AI-Native 设计工作台 Skill
 
-一套**零项目硬编码、跨 Agent 通用、可随团队持续进化**的 UI/UX 设计工作台 Skill。
-灵感来自 TaoDesign 知识工程范式：通过 **「通用技能引擎 + 项目级 `.design-workbench/` 知识包」** 解耦架构，让任何设计师/产品/研发在自己的电脑、任意 Figma 文件或代码仓库中 1 分钟开箱即用。
+一套**真正跨行业通用、自动采样项目视觉 DNA、免配置痛点**的 AI-Native UI/UX 设计工作台 Skill。
+灵感来自 TaoDesign 知识工程范式：通过**三层解耦架构**，让任何团队在自己的电脑、任意 Figma 文件或代码仓库中，稳定产出**风格同源、贴近真实业务、工程可落地**的设计稿。
 
 ---
 
-## 核心特性
+## v2.0 三层架构（为什么不会“串味”）
 
-- **Phase 0 自动冷启动**：首次在陌生项目运行时，只需贴一条 Figma 链接，自动扫描提取项目的 Local Text Styles、颜色变量、页面结构与母版组件，自动生成 `<project>/.design-workbench/` 知识包。
-- **内置 7 条实战沉淀的通用设计红线（`UNIV-001` ~ `UNIV-007`）**：
-  - 永不破坏生产页，永远克隆出稿到独立试稿页
-  - 100% 绑定文件本地 Text Styles + `≥12px` HIG 可读性底线（带代码级自检）
-  - 视觉优先级分层（Tier 1 高优主视觉 / Tier 2 中优入口 / Tier 3 克制工具模块）
-  - 反「AI 味」红线：禁用手写 SVG 充当主视觉与复杂插画
-  - 缺省页强制统一原 APP 插画体系
-  - 活动/频道头图优先风格化 3D UI 质感元素，慎用传统重棚拍静物图
-  - Tier 1 强运营弹窗必含「现代轻质感破形」方案（禁用老式红金框与黑底爆炸射线）
-- **闭环自进化（Human-in-the-Loop）**：每次设计评审纠偏，都可通过零依赖 Python CLI 沉淀到项目仓库的 `.design-workbench/rules.md`，随 Git 提交供整个团队共享。
+1. **通用原则层（`references/universal-rules.md` · 仅 5 条跨行业红线）**
+   - 不绑定任何行业偏好（不强行规定“必须用插画”或“必须用 3D”），只守住所有产品都成立的底线：保护生产基线（`UNIV-001`）、绑定项目设计令牌与可读性（`UNIV-002`）、需求视觉优先级分层（`UNIV-003`）、**风格同源性与反 AI 味**（`UNIV-004`）、真实业务闭环与强制视觉走查（`UNIV-005`）。
+2. **项目视觉 DNA 层（`<project>/.design-workbench/style-profile.md` + `tokens.json` + `components.md`）**
+   - 首次使用时（**Phase 0**），除了自动抽取项目的 Local Text Styles、颜色变量、页面结构与母版组件外，还会**自动截取原项目 2–4 个代表页面截图进行视觉采样**，为你提炼出该项目的 **`style-profile.md`**（主视觉媒介是**实拍摄影 / 风格化 3D / 扁平矢量 / 线性图标 / 纯排版**、缺省页原生范式、圆角与信息密度、语言与币种）并由你 10 秒确认。
+3. **团队经验蒸馏层（`<project>/.design-workbench/rules.md`）**
+   - 每次设计评审纠偏，用 CLI 沉淀成项目专属 `PROJ-XXX` 规则，随 Git 仓库提交，全团队共享同一个不断进化的设计大脑。
 
 ---
 
@@ -24,70 +20,75 @@
 
 ```text
 design-workbench/
-├── SKILL.md                         # 通用 6 阶段工作流（含 Phase 0 自动冷启动）
-├── README.md                        # 本说明文档
+├── SKILL.md                         # 通用 6 阶段工作流（含 Phase 0 视觉 DNA 自动冷启动）
+├── README.md                        # 安装与使用说明
+├── LICENSE                          # MIT License
 ├── references/
-│   ├── universal-rules.md           # 7 条跨项目通用黄金设计红线
-│   ├── figma-sync-checklist.md      # Figma Plugin API 避坑与视觉走查清单
-│   ├── bootstrap-script.js          # Figma 只读自动探测脚本（一键提取字阶/变量/页面）
-│   └── templates/                   # 新项目 `.design-workbench/` 标准初始化模板
-│       ├── project.config.json
-│       ├── tokens.json
-│       ├── components.md
-│       ├── rules.md
-│       └── eval-cases.md
+│   ├── universal-rules.md           # 5 条真正跨行业通用的设计原则 (UNIV-001..005)
+│   ├── figma-sync-checklist.md      # Figma Plugin API 避坑与强制视觉走查清单
+│   ├── bootstrap-script.js          # Phase 0 只读探测脚本（提取字阶/变量/代表屏候选）
+│   └── templates/                   # 新项目 .design-workbench/ 标准初始化模板
+│       ├── project.config.json      # fileKey / 保护页 / 输出页 / 业务背景 / 确认门禁
+│       ├── style-profile.md         # 项目视觉风格与主视觉方向档案
+│       ├── tokens.json              # 设计令牌与 Local Text Style ID 映射
+│       ├── components.md            # 代表屏、母版组件与业务流契约
+│       ├── rules.md                 # 项目专属规则模板
+│       └── eval-cases.md            # 视觉走查评分与回归测试基线
 └── scripts/
-    └── distill_rule.py              # 跨平台零依赖 CLI（init / add / list）
+    └── distill_rule.py              # 零依赖 Python CLI（init / add / list / doctor）
 ```
 
 ---
 
-## 1 分钟安装（支持主流 Agent）
+## 1 分钟快速安装（任选一种）
 
-将整个 `design-workbench/` 文件夹复制（或软链接）到你使用的 Agent 对应目录即可：
-
-| Agent / 工具 | 全局 Skills 目录 |
-| :--- | :--- |
-| **跨 Agent 通用（Antigravity / Codex / Cursor）** | `~/.agents/skills/design-workbench` |
-| **Antigravity 专属全局目录** | `~/.gemini/config/skills/design-workbench` |
-| **Claude Code** | `~/.claude/skills/design-workbench` |
-| **单项目随仓库共享** | `<your-project>/.agents/skills/design-workbench` |
-
-> **可选依赖**：如需直接读写 Figma 画布、生成 3D 视觉图并截图走查，请在你的 Agent 中配置官方 **Figma MCP** 并登录有编辑权限的 Figma 账号。无 Figma 时也可直接用于设计评审与 HTML/React 高保真原型生成。
-
----
-
-## 快速上手
-
-1. **首次初始化新项目**：
-   > 用 `design-workbench` 初始化我的项目，Figma 链接是 `https://www.figma.com/design/xxxxxx/...`，AI 试稿请统一放到「AI Drafts」页面。
-2. **日常出稿**：
-   > 用 `design-workbench` 给首页加一个大促领券弹窗，或者给商详页加一个「会员立省」模块。
-3. **沉淀团队专属规范**：
-   > 记住这条规则：我们 APP 所有价格数字主色用品牌绿，优惠券卡片不要加粗描边，沉淀进项目规则库。
-
----
-
-## CLI 快捷命令（Python 3，零第三方依赖）
+### 方式一：用 Git 一行安装（推荐，支持随手更新）
 
 ```bash
-# 1. 手动为当前项目初始化 .design-workbench/ 模板
-python scripts/distill_rule.py init --project-dir /path/to/your-project
+# Antigravity / Codex / Cursor（跨 Agent 通用目录）
+git clone https://github.com/harper647-x/design-workbench.git ~/.agents/skills/design-workbench
 
-# 2. 查看当前生效的通用规则 + 项目专属规则
-python scripts/distill_rule.py list --project-dir /path/to/your-project
-
-# 3. 写入一条项目专属规则（自动编号 PROJ-001...）
-python scripts/distill_rule.py add \
-  --project-dir /path/to/your-project \
-  --priority P0 --scope "PDP,Mobile" \
-  --title "商品主图禁止叠加多角标" \
-  --cause "多角标遮挡商品主体并造成视觉噪点" \
-  --do "保持主图区域纯净，促销信息统一收纳到标题上方或价格区" \
-  --dont "禁止在商品缩略图四角叠加营销贴纸"
-
-# 4. 写入一条跨项目通用规则（自动编号 UNIV-008...）
-python scripts/distill_rule.py add --global \
-  --priority P1 --scope "All" \
-  --title "..." --cause "..." --do "..." --dont "..."
+# 如果你使用的是 Claude Code：
+git clone https://github.com/harper647-x/design-workbench.git ~/.claude/skills/design-workbench
 ```
+
+### 方式二：免装 Git，一行命令直接下载安装
+
+- **Windows（PowerShell 一行安装）**：
+  ```powershell
+  $d="$HOME\.agents\skills"; $z="$env:TEMP\dw.zip"; New-Item -ItemType Directory -Force -Path $d | Out-Null; Invoke-WebRequest "https://github.com/harper647-x/design-workbench/archive/refs/heads/main.zip" -OutFile $z; Expand-Archive $z $env:TEMP -Force; if(Test-Path "$d\design-workbench"){Remove-Item -Recurse -Force "$d\design-workbench"}; Move-Item "$env:TEMP\design-workbench-main" "$d\design-workbench"; Remove-Item $z
+  ```
+
+- **macOS / Linux（Terminal 一行安装）**：
+  ```bash
+  mkdir -p ~/.agents/skills && curl -fsSL https://github.com/harper647-x/design-workbench/archive/refs/heads/main.zip -o /tmp/dw.zip && unzip -q /tmp/dw.zip -d /tmp && rm -rf ~/.agents/skills/design-workbench && mv /tmp/design-workbench-main ~/.agents/skills/design-workbench && rm /tmp/dw.zip
+  ```
+
+### 方式三：直接让你的 AI 助手帮你装
+把下面这句话直接发给你的 Agent（Cursor / Antigravity / Claude Code / Codex）：
+> 请帮我把 `https://github.com/harper647-x/design-workbench` 安装到我的本地 skills 目录（如 `~/.agents/skills/design-workbench`），然后运行里面的 `scripts/distill_rule.py doctor` 验证安装状态。
+
+---
+
+## 安装后自检（Doctor）
+
+运行下面命令即可确认本地 Skill 文件完整且 Python 环境正常（无需任何第三方库）：
+
+```bash
+python ~/.agents/skills/design-workbench/scripts/distill_rule.py doctor
+```
+
+> **可选能力**：如果需要让 AI **直接读写 Figma 画布、生成配图并截图走查**，请在你的 Agent 中配置官方 **Figma MCP** 并登录有编辑权限的账号；纯代码项目（React / Tailwind / CSS）无需 Figma 也可直接开箱使用。
+
+---
+
+## 日常使用 3 步曲
+
+1. **首次冷启动（Phase 0 自动建模）**：
+   > 用 `design-workbench` 初始化我的项目，Figma 链接是 `https://www.figma.com/design/xxxxxx/...`，AI 试稿请放到「AI Drafts」页面。我们是做跨境 B2B / 企业 SaaS / 内容社区的。
+   - Agent 会自动提取你的字阶与色板，并截取 2–4 张真实界面图自动总结出 **`style-profile.md`**，向你做一次 10 秒确认。
+2. **日常真实业务出稿**：
+   > 用 `design-workbench` 在商详页增加一个「阶梯批发价」模块（或给首页做一个周年庆领券弹窗），注意处理好长标题和空状态。
+3. **沉淀团队规则 & 日常更新 Skill**：
+   - 评审时说一句：*“记住：我们 APP 所有价格必须左对齐且用主色高亮，沉淀到项目规则库”* -> 自动写入 `<your-project>/.design-workbench/rules.md`。
+   - 更新 Skill 到最新版：`cd ~/.agents/skills/design-workbench && git pull`。

@@ -1,6 +1,12 @@
 {
   "projectName": "YOUR_PROJECT_NAME",
   "platform": "iOS / Android / Web",
+  "styleProfileConfirmed": false,
+  "businessContext": {
+    "industry": "",
+    "targetUsers": "",
+    "primaryKPI": ""
+  },
   "defaultViewport": {
     "width": 375,
     "height": 812
