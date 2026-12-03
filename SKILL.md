@@ -6,9 +6,12 @@ description: >-
   hard design tokens (Text Styles, color variables, components) AND soft visual
   DNA (`style-profile.md`: photography vs 3D vs flat vector vs line icons,
   density, empty-state style, localization) by inspecting real project screens.
-  Enforces cross-project craft principles (`UNIV-001`..`UNIV-005`), business-first
-  state completeness, mandatory programmatic & visual Design Lint, non-destructive
-  Figma sandbox output, and Git-shareable rule distillation.
+  Silently researches peer visual patterns for high-priority Tier 1 tasks and
+  translates them through the host project's `style-profile.md` before
+  outputting UI proposals directly. Enforces cross-project craft principles
+  (`UNIV-001`..`UNIV-005`), business-first state completeness, mandatory
+  programmatic & visual Design Lint, non-destructive Figma sandbox output, and
+  Git-shareable rule distillation.
 ---
 
 # Design Workbench (Universal AI-Native Design Skill · v2.0)
@@ -57,7 +60,8 @@ and `<workspace>/.design-workbench/style-profile.md` exist.
   1. Ask the user **one concise onboarding question**:
      - Their target **Figma file URL** (or confirm code-only repo / reference
        screenshots), which **sandbox/draft page** AI proposals should be placed
-       on, and a 1-sentence summary of the product's business & target users.
+       on, a 1-sentence summary of the product's business & target users, and
+       2–4 optional **peer benchmark apps** (`businessContext.benchmarkProducts`).
   2. Scaffold `<workspace>/.design-workbench/` by running:
      ```bash
      python <skill-dir>/scripts/distill_rule.py init --project-dir "<workspace>"
@@ -108,6 +112,37 @@ and `<workspace>/.design-workbench/style-profile.md` exist.
      claimable -> claimed, empty/ended state matching `style-profile.md`,
      long-copy wrap boundary) using authentic domain copy, currency, and entities.
    - Only ask 1–2 quick questions if critical business logic is genuinely ambiguous.
+
+---
+
+### Phase 1.5: Silent Visual & Pattern Research (Conditional)
+Perform fast, silent competitive benchmarking without interrupting the user:
+1. **When to Trigger**:
+   - Automatically run for **`Tier 1` high-impact tasks** (flagship campaigns,
+     new hero channels, growth/onboarding popups, major landing pages); OR
+   - Whenever the user explicitly asks to benchmark peers or uploads reference images.
+   - **Skip** for `Tier 2` minor updates, `Tier 3` utility modules, and small edits.
+2. **3-Tier Graceful Source Strategy (Never Block)**:
+   - *Tier A — User-supplied reference images* (highest priority): inspect directly via `read_file`.
+   - *Tier B — Public web / UI pattern lookup*: search peer products listed in
+     `project.config.json` (`businessContext.benchmarkProducts`) or leading apps
+     in the same `businessContext.industry` via `search_web` / accessible public
+     previews (strictly follow platform rules — never bypass login walls,
+     CAPTCHAs, or anti-bot gates).
+   - *Tier C — Offline / restricted fallback*: if search is unavailable or
+     sources are gated, draw on established domain interaction patterns and
+     proceed without blocking.
+3. **Extract -> Filter -> Translate Firewall (`UNIV-004`)**:
+   - **Extract**: layout skeleton, visual hierarchy, spatial layering / frame-breaking
+     mechanics, conversion hooks, and whitespace rhythm.
+   - **Filter**: discard any palette, material, or decorative trope that conflicts
+     with `.design-workbench/style-profile.md`.
+   - **Translate**: rebuild the selected pattern 100% using the host project's
+     `tokens.json` (local Text Styles, brand palette, radii, copy/currency).
+4. **Silent Output Rule**:
+   - Do **NOT** output a standalone research report or pause to ask for
+     approval on research conclusions. Feed the conclusions straight into Phase 2
+     and deliver the finished UI proposals directly.
 
 ---
 
