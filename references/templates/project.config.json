@@ -3,6 +3,7 @@
   "platform": "iOS / Android / Web",
   "outputMode": "auto",
   "htmlOutputDir": ".design-workbench/previews",
+  "styleProfileStatus": "uninitialized",
   "styleProfileConfirmed": false,
   "businessContext": {
     "industry": "",

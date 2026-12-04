@@ -92,6 +92,21 @@ class DistillRuleCliTests(unittest.TestCase):
             self.assertIn("missing project file: tokens.json", result.stdout)
             self.assertIn("defaultViewport", result.stdout)
 
+    def test_doctor_accepts_inferred_profile_for_sandbox_work(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(run_cli("init", "--project-dir", tmp).returncode, 0)
+            config_path = Path(tmp) / ".design-workbench" / "project.config.json"
+            config = json.loads(config_path.read_text(encoding="utf-8"))
+            config["styleProfileStatus"] = "inferred"
+            config["styleProfileConfirmed"] = False
+            config_path.write_text(json.dumps(config), encoding="utf-8")
+
+            result = run_cli("doctor", "--project-dir", tmp)
+            self.assertEqual(result.returncode, 0, result.stdout)
+            self.assertIn("Style status     : inferred", result.stdout)
+            self.assertIn("safe for sandbox/HTML", result.stdout)
+            self.assertIn("Overall      : HEALTHY", result.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

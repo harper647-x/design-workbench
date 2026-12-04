@@ -26,6 +26,8 @@ REQUIRED_SKILL_FILES = [
     "references/universal-rules.md",
     "references/bootstrap-script.js",
     "references/figma-sync-checklist.md",
+    "references/usage-guide.md",
+    "agents/openai.yaml",
     "references/templates/project.config.json",
     "references/templates/tokens.json",
     "references/templates/components.md",
@@ -216,17 +218,38 @@ def cmd_doctor(args: argparse.Namespace) -> int:
                 confirmed = cfg.get("styleProfileConfirmed", False)
                 if not isinstance(confirmed, bool):
                     project_errors.append("project.config.json: `styleProfileConfirmed` must be a boolean")
+                    confirmed = False
+                profile_status = cfg.get("styleProfileStatus")
+                if profile_status is None:
+                    profile_status = "user-confirmed" if confirmed else "uninitialized"
+                if profile_status not in {"uninitialized", "inferred", "user-confirmed"}:
+                    project_errors.append(
+                        "project.config.json: `styleProfileStatus` must be uninitialized, inferred, or user-confirmed"
+                    )
+                if confirmed and profile_status != "user-confirmed":
+                    project_errors.append(
+                        "project.config.json: confirmed profiles must use `styleProfileStatus: user-confirmed`"
+                    )
+                if profile_status == "user-confirmed" and not confirmed:
+                    project_errors.append(
+                        "project.config.json: `styleProfileConfirmed` must be true when status is user-confirmed"
+                    )
                 viewport = cfg.get("defaultViewport", {})
                 if not isinstance(viewport, dict) or not all(
                     isinstance(viewport.get(axis), (int, float)) and viewport.get(axis) > 0
                     for axis in ("width", "height")
                 ):
                     project_errors.append("project.config.json: defaultViewport width/height must be positive numbers")
-                if not confirmed:
-                    project_warnings.append("style profile has not been confirmed")
+                if profile_status == "uninitialized":
+                    project_warnings.append("style profile is uninitialized")
+                elif profile_status == "inferred":
+                    project_warnings.append(
+                        "style profile is inferred (safe for sandbox/HTML; confirm before production design-system changes)"
+                    )
                 print(f"  Output mode      : {output_mode}")
                 print(f"  Figma fileKey    : {file_key}")
                 print(f"  Sandbox page ID  : {sandbox_id}")
+                print(f"  Style status     : {profile_status}")
                 print(f"  Style confirmed  : {confirmed}")
             except (json.JSONDecodeError, ValueError) as exc:
                 print(f"  project.config.json : INVALID ({exc})")

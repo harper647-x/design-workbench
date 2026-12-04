@@ -1,21 +1,14 @@
 ---
 name: design-workbench
 description: >-
-  Universal AI-native UI/UX design workbench skill for any mobile or web
-  product. Automatically bootstraps BOTH hard design tokens (Text Styles, color
-  variables, components) AND soft visual DNA (`style-profile.md`: photography vs
-  3D vs flat vector vs line icons, density, empty-state style, localization) by
-  inspecting real project screens. Silently researches peer visual patterns for high-priority Tier 1 tasks and
-  translates them through the host project's `style-profile.md` before
-  outputting UI proposals directly—either into a non-destructive Figma sandbox
-  page (when Figma MCP + fileKey are connected) OR as a self-contained
-  interactive HTML multi-variant preview (automatic fallback when Figma/Figma
-  MCP is unavailable or when HTML is requested). Enforces cross-project craft
-  principles (`UNIV-001`..`UNIV-005`), business-first state completeness,
-  mandatory Design Lint, and Git-shareable rule distillation.
+  Design or refine mobile and web UI from real Figma screens, code, HTML, or
+  screenshots. Bootstrap project-specific tokens and visual DNA, then deliver
+  non-destructive Figma sandbox proposals or interactive HTML with business
+  states and Design Lint. Use for concrete UI creation, visual-system bootstrap,
+  or design-rule distillation; not for generic UX advice with no artifact work.
 ---
 
-# Design Workbench (Universal AI-Native Design Skill · v2.1)
+# Design Workbench (Universal AI-Native Design Skill · v2.2)
 
 A portable, domain-agnostic, self-evolving design workbench that works on
 **any computer, any Figma file, any codebase, and any Agent Skills–compatible
@@ -48,23 +41,51 @@ It cleanly separates **three layers** so nothing from one brand ever leaks into 
    goal, tap destination, and required states (default, empty, success, long copy)
    before generating layouts; use Auto Layout / Flexbox so engineers can build 1:1.
 
+## Intent Routing: Finish the Requested Deliverable
+
+Classify the request before Phase 0. Do not turn setup into an unnecessary user
+checkpoint.
+
+- **Direct Design Task (default)**: The user requests a concrete UI deliverable
+  and provides enough source context plus a safe destination (a Figma draft/
+  sandbox page or HTML output). Bootstrap missing project knowledge silently,
+  mark the profile as `inferred`, and continue through delivery in the same run.
+  The request to create the deliverable is sufficient authorization to write to
+  the stated sandbox; do not ask the user to reconfirm extracted colors, fonts,
+  or visual direction first.
+- **Setup / Audit Only**: The user explicitly asks to initialize, extract,
+  inspect, audit, or review the design system without requesting a UI
+  deliverable. Stop after Phase 0, present the baseline, and invite corrections.
+- **Clarification Required**: Pause only when continuing would risk changing a
+  protected/production page, no safe output destination can be determined,
+  required source access is unavailable, or a missing business decision would
+  materially change the deliverable. Optional benchmarks and an unconfirmed but
+  coherent inferred style profile are never blockers.
+
+When the user asks how to invoke the skill, read
+[`references/usage-guide.md`](./references/usage-guide.md) and provide the
+smallest relevant copy-paste example.
+
 ---
 
 ## 6-Phase Execution Protocol
 
 ### Phase 0: Project Detection & Visual DNA Auto-Bootstrap (First-Time Cold Start)
 Before designing, check whether `<workspace>/.design-workbench/project.config.json`
-and `<workspace>/.design-workbench/style-profile.md` exist.
+and `<workspace>/.design-workbench/style-profile.md` exist. Read
+`styleProfileStatus` when present (`uninitialized`, `inferred`, or
+`user-confirmed`); `styleProfileConfirmed` remains a backward-compatible alias
+for `user-confirmed`.
 
-- **If BOTH exist** (and `styleProfileConfirmed === true`): Proceed directly to Phase 1.
-- **If MISSING (or `styleProfileConfirmed === false`)**:
-  1. Ask the user **one concise onboarding question**:
-     - Their target **Figma file URL** (optional — skip if the user has no Figma
-       file or no Figma MCP connected; the workbench automatically falls back
-       to standalone interactive HTML output), which **sandbox/draft page** AI
-       proposals should go to (if using Figma), a 1-sentence summary of the
-       product's business & target users, and 2–4 optional **peer benchmark
-       apps** (`businessContext.benchmarkProducts`).
+- **If the project pack exists and its profile is `inferred` or
+  `user-confirmed`**: Proceed directly to Phase 1 for sandbox/HTML work.
+- **If the pack is missing or `uninitialized`**:
+  1. Reuse information already present in the user's request. Ask **one concise
+     onboarding question only if a blocking input is missing**: the source
+     Figma/file context, a safe Figma sandbox/draft destination (for Figma
+     output), or enough product context to choose the correct business pattern.
+     Benchmark apps are optional and must not block work. If Figma is absent,
+     automatically use standalone HTML mode.
   2. Scaffold `<workspace>/.design-workbench/` by running:
      ```bash
      python <skill-dir>/scripts/distill_rule.py init --project-dir "<workspace>"
@@ -73,6 +94,10 @@ and `<workspace>/.design-workbench/style-profile.md` exist.
      - Load `figma-use` (mandatory prerequisite) and call `create_session` if supported.
      - Run the read-only discovery script [`references/bootstrap-script.js`](./references/bootstrap-script.js)
        via `use_figma` against the user's `fileKey`.
+     - Keep Phase 0 read-only inside Figma. Capture representative nodes with
+       `get_screenshot`; do not create, paste, or label temporary "capture
+       drafts" on the canvas. The first canvas mutation must belong to the
+       requested Phase 2 deliverable on the confirmed sandbox page.
      - Review `candidateProductionPages` before marking protected pages; never
        assume every non-library page is production. Populate `project.config.json`
        (`fileKey`, confirmed `protectedPages`, `componentLibraryPages`,
@@ -92,12 +117,19 @@ and `<workspace>/.design-workbench/style-profile.md` exist.
        user shared via `read_file` to populate `tokens.json`, `components.md`,
        and `style-profile.md` (if starting from scratch with only a product
        description, propose a clean `style-profile.md` aligned with the domain).
-  5. **10-Second Confirmation Gate**: Present a crisp summary of:
-     - Protected production pages vs. `sandboxPage`
-     - Extracted Typography & Brand Tokens
-     - Synthesized **Visual Direction Matrix** (`style-profile.md` — especially
-       Hero medium, Empty-State pattern, and Tone/Density)
-     Ask the user to confirm or adjust any item (one reply sets `"styleProfileConfirmed": true`).
+  5. Set `styleProfileStatus` according to evidence:
+     - `inferred`: synthesized from real screens/code and safe to use for the
+       current sandbox or HTML task without pausing.
+     - `user-confirmed`: the user explicitly approved or corrected the profile.
+     Keep `styleProfileConfirmed` synchronized for backward compatibility.
+  6. **Continue or Stop by Intent**:
+     - Direct Design Task: continue immediately to Phase 1. Include a short
+       baseline summary in the final delivery; never claim a temporary capture
+       or discovery screenshot is the requested design.
+     - Setup / Audit Only: present protected pages vs. sandbox, typography and
+       brand tokens, and the Visual Direction Matrix, then ask for corrections.
+     - Clarification Required: state the exact risk or missing decision and ask
+       only the question needed to unblock it.
 
 ---
 
@@ -121,7 +153,9 @@ and `<workspace>/.design-workbench/style-profile.md` exist.
    - **Key States & Localization**: Cover necessary companion states (e.g.,
      claimable -> claimed, empty/ended state matching `style-profile.md`,
      long-copy wrap boundary) using authentic domain copy, currency, and entities.
-   - Only ask 1–2 quick questions if critical business logic is genuinely ambiguous.
+   - Ask 1–2 quick questions only if critical business logic is genuinely
+     ambiguous and materially changes the result. Otherwise make a reversible
+     assumption, record it in the delivery, and keep working.
 
 ---
 
@@ -207,8 +241,10 @@ Run the checks matching your output mode:
      screenshot of the rendered HTML page and visually inspect it via `read_file`.
 3. If any defect appears, run one targeted fix pass and verify once.
 4. Run `python <skill-dir>/scripts/distill_rule.py doctor --project-dir
-   "<workspace>"`. Treat `UNHEALTHY` as blocking; an unconfirmed style profile
-   is a warning that must be resolved at the Phase 0 confirmation gate.
+   "<workspace>"`. Treat `UNHEALTHY` as blocking. An `inferred` style profile is
+   a non-blocking warning for sandbox/HTML output; require explicit confirmation
+   only before reclassifying a page as protected/production or performing a
+   production-facing design-system update.
 
 ---
 

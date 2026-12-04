@@ -1,0 +1,8 @@
+interface:
+  display_name: "Design Workbench"
+  short_description: "从真实项目基线直接生成可交付的 Figma 或 HTML UI"
+  brand_color: "#FF3600"
+  default_prompt: "Use $design-workbench to turn my source screen and requirements into polished UI variants in a safe Figma draft page or interactive HTML preview."
+
+policy:
+  allow_implicit_invocation: true

@@ -5,30 +5,34 @@ Run this checklist on every Figma delivery before presenting work to the user.
 ---
 
 ## 1. Critical Figma Plugin API Gotchas
-1. **Load Skills First**: Load `figma-use` (and `figma-generate-design` when
+1. **Bootstrap Is Read-Only**: During Phase 0, use discovery and
+   `get_screenshot` only. Do not create temporary capture frames, screenshot
+   boards, or placeholder drafts in the sandbox. Canvas mutations begin only
+   when building the requested Phase 2 deliverable.
+2. **Load Skills First**: Load `figma-use` (and `figma-generate-design` when
    composing screens) and pass `skillNames` on mutating `use_figma` calls.
-2. **Single Page Switch per Call**: Page context resets to page 0 at the start
+3. **Single Page Switch per Call**: Page context resets to page 0 at the start
    of every `use_figma` call. Extract hashes or clone frames on page 0 first,
    then call `await figma.setCurrentPageAsync(targetPage)` **at most once**.
-3. **Append Before `FILL`**: Always `parent.appendChild(child)` BEFORE setting
+4. **Append Before `FILL`**: Always `parent.appendChild(child)` BEFORE setting
    `child.layoutSizingHorizontal = "FILL"` or `layoutSizingVertical = "FILL"`.
-4. **Resize Before `AUTO` / Multi-line Text Order**:
+5. **Resize Before `AUTO` / Multi-line Text Order**:
    - Call `frame.resize(w, h)` BEFORE setting `primaryAxisSizingMode = "AUTO"`
      (`resize()` silently resets sizing modes to `"FIXED"` and causes clipping).
    - For wrapping text: load font -> `await t.setTextStyleIdAsync(style.id)` ->
      `t.resize(width, 10)` -> `t.textAutoResize = "HEIGHT"` -> `t.characters = ...`.
-5. **Color Format**: RGB values are `0–1` (never `0–255`), `{r, g, b}` only (no
+6. **Color Format**: RGB values are `0–1` (never `0–255`), `{r, g, b}` only (no
    `a` inside `color`; opacity lives on the paint object).
-6. **Cleanup Temp `generate_image` Nodes**: Calling `generate_image` without
+7. **Cleanup Temp `generate_image` Nodes**: Calling `generate_image` without
    `nodeId` drops a temporary frame onto page 0. Always extract its `imageHash`
    and call `.remove()` on that temporary node inside your `use_figma` script.
-7. **Seamless Image Blending**:
+8. **Seamless Image Blending**:
    - On bright/cream/white surfaces: generate on pure `#FFFFFF` white and apply
      `blendMode = "MULTIPLY"` (zero rectangular edge!).
    - On dark spotlight surfaces: generate on pure `#000000` black, place a soft
      dark radial focal vignette behind it so background text doesn't bleed
      through, and apply `blendMode = "SCREEN"`.
-8. **Vertical Dashed Dividers**: Prefer a crisp `VectorNode` path
+9. **Vertical Dashed Dividers**: Prefer a crisp `VectorNode` path
    (`M 0 0 L 0 36`) with `dashPattern: [3, 3]` rather than rotating a `LineNode`
    (rotating a line around its top-left origin shifts it out of alignment).
 
