@@ -33,6 +33,27 @@ REQUIRED_SKILL_FILES = [
     "references/templates/rules.md",
     "references/templates/eval-cases.md",
 ]
+REQUIRED_PROJECT_FILES = [
+    "project.config.json",
+    "tokens.json",
+    "components.md",
+    "style-profile.md",
+    "rules.md",
+    "eval-cases.md",
+]
+
+
+def configure_utf8_stdio() -> None:
+    """Make mixed Chinese/English CLI output reliable on Windows consoles."""
+    for stream_name in ("stdout", "stderr"):
+        stream = getattr(sys, stream_name, None)
+        reconfigure = getattr(stream, "reconfigure", None)
+        if callable(reconfigure):
+            try:
+                reconfigure(encoding="utf-8", errors="replace")
+            except (LookupError, OSError):
+                # Embedded hosts may expose a stream that cannot be reconfigured.
+                pass
 
 
 def resolve_project_pack(project_dir: str) -> Path:
@@ -154,35 +175,90 @@ def cmd_doctor(args: argparse.Namespace) -> int:
             print(f"  [MISSING] {rel}")
     print(f"Universal    : {len(univ_rules)} rules loaded from universal-rules.md")
 
+    project_errors: list[str] = []
+    project_warnings: list[str] = []
     pack_dir = resolve_project_pack(args.project_dir)
     print(f"\nProject Pack : {pack_dir}")
     if not pack_dir.exists():
         print("  Status     : Not initialized in this workspace yet (run `init` or ask AI to run Phase 0).")
+        project_warnings.append("project pack is not initialized")
     else:
+        missing_pack_files = [name for name in REQUIRED_PROJECT_FILES if not (pack_dir / name).exists()]
+        for name in missing_pack_files:
+            project_errors.append(f"missing project file: {name}")
+
         cfg_file = pack_dir / "project.config.json"
+        tokens_file = pack_dir / "tokens.json"
         style_file = pack_dir / "style-profile.md"
         rules_file = pack_dir / "rules.md"
         print(f"  style-profile.md : {'present' if style_file.exists() else 'missing'}")
         if cfg_file.exists():
             try:
                 cfg = json.loads(cfg_file.read_text(encoding="utf-8"))
+                if not isinstance(cfg, dict):
+                    raise ValueError("root value must be a JSON object")
                 fig = cfg.get("figma", {})
+                if not isinstance(fig, dict):
+                    project_errors.append("project.config.json: `figma` must be an object")
+                    fig = {}
                 output_mode = cfg.get("outputMode", "auto")
+                if output_mode not in {"auto", "figma", "html"}:
+                    project_errors.append("project.config.json: `outputMode` must be auto, figma, or html")
+                html_output_dir = cfg.get("htmlOutputDir")
+                if not isinstance(html_output_dir, str) or not html_output_dir.strip():
+                    project_errors.append("project.config.json: `htmlOutputDir` must be a non-empty string")
                 file_key = fig.get("fileKey") or "(unset)"
-                sandbox_id = (fig.get("sandboxPage") or {}).get("id") or "(unset)"
+                sandbox_page = fig.get("sandboxPage") or {}
+                if not isinstance(sandbox_page, dict):
+                    project_errors.append("project.config.json: `figma.sandboxPage` must be an object")
+                    sandbox_page = {}
+                sandbox_id = sandbox_page.get("id") or "(unset)"
                 confirmed = cfg.get("styleProfileConfirmed", False)
+                if not isinstance(confirmed, bool):
+                    project_errors.append("project.config.json: `styleProfileConfirmed` must be a boolean")
+                viewport = cfg.get("defaultViewport", {})
+                if not isinstance(viewport, dict) or not all(
+                    isinstance(viewport.get(axis), (int, float)) and viewport.get(axis) > 0
+                    for axis in ("width", "height")
+                ):
+                    project_errors.append("project.config.json: defaultViewport width/height must be positive numbers")
+                if not confirmed:
+                    project_warnings.append("style profile has not been confirmed")
                 print(f"  Output mode      : {output_mode}")
                 print(f"  Figma fileKey    : {file_key}")
                 print(f"  Sandbox page ID  : {sandbox_id}")
                 print(f"  Style confirmed  : {confirmed}")
-            except json.JSONDecodeError as exc:
-                print(f"  project.config.json : INVALID JSON ({exc})")
+            except (json.JSONDecodeError, ValueError) as exc:
+                print(f"  project.config.json : INVALID ({exc})")
+                project_errors.append(f"invalid project.config.json: {exc}")
         else:
             print("  project.config.json : missing")
+
+        if tokens_file.exists():
+            try:
+                tokens = json.loads(tokens_file.read_text(encoding="utf-8"))
+                if not isinstance(tokens, dict):
+                    raise ValueError("root value must be a JSON object")
+            except (json.JSONDecodeError, ValueError) as exc:
+                print(f"  tokens.json         : INVALID JSON ({exc})")
+                project_errors.append(f"invalid tokens.json: {exc}")
+
         proj_rules = parse_rules(rules_file)
         print(f"  Project rules    : {len(proj_rules)} rules")
 
-    healthy = py_ok and not missing
+        if missing_pack_files:
+            print(f"  Missing files    : {', '.join(missing_pack_files)}")
+
+    if project_warnings:
+        print("\nWarnings:")
+        for warning in project_warnings:
+            print(f"  [WARN] {warning}")
+    if project_errors:
+        print("\nProject errors:")
+        for error in project_errors:
+            print(f"  [ERROR] {error}")
+
+    healthy = py_ok and not missing and not project_errors
     print(f"\nOverall      : {'HEALTHY' if healthy else 'UNHEALTHY'}")
     return 0 if healthy else 1
 
@@ -222,6 +298,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
+    configure_utf8_stdio()
     parser = build_parser()
     args = parser.parse_args()
     return args.func(args)

@@ -11,6 +11,9 @@ Always clone real production frames listed here instead of redrawing from scratc
 | _Native Modal / Sheet_ | `0:1` | `TBD` | `375×812` | _—_ |
 | _Empty / Error State_ | `0:1` | `TBD` | `375×812` | _—_ |
 
+> Phase 0 discovery scans top-level frames across all loaded pages. Keep both
+> `pageId` and `nodeId`; node IDs alone are not enough to safely locate clone sources.
+
 ## Key Production Screens (Clone Sources — Do Not Mutate)
 | Screen Name | Page ID | Node ID | Viewport | Key Business Fields to Preserve |
 | :--- | :--- | :--- | :--- | :--- |

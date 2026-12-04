@@ -15,7 +15,7 @@ description: >-
   mandatory Design Lint, and Git-shareable rule distillation.
 ---
 
-# Design Workbench (Universal AI-Native Design Skill · v2.0)
+# Design Workbench (Universal AI-Native Design Skill · v2.1)
 
 A portable, domain-agnostic, self-evolving design workbench that works on
 **any computer, any Figma file, any codebase, and any Agent Skills–compatible
@@ -73,9 +73,12 @@ and `<workspace>/.design-workbench/style-profile.md` exist.
      - Load `figma-use` (mandatory prerequisite) and call `create_session` if supported.
      - Run the read-only discovery script [`references/bootstrap-script.js`](./references/bootstrap-script.js)
        via `use_figma` against the user's `fileKey`.
-     - Populate `project.config.json` (`fileKey`, `protectedPages`,
-       `componentLibraryPages`, `sandboxPage`), `tokens.json` (Local Text Style
-       IDs, color styles/variables), and `components.md` (`suggestedVisualSamples`).
+     - Review `candidateProductionPages` before marking protected pages; never
+       assume every non-library page is production. Populate `project.config.json`
+       (`fileKey`, confirmed `protectedPages`, `componentLibraryPages`,
+       `sandboxPage`), `tokens.json` (Local Text Style IDs, paint styles, and
+       exact `localVariables` values by collection/mode), and `components.md`
+       (`suggestedVisualSamples`, including each sample's `pageId`).
      - **Visual DNA Sampling (Critical)**: Pick **2–4 representative frames**
        from `suggestedVisualSamples` (typically Home/Dashboard, Core Detail,
        Native Modal, and Empty State), call `get_screenshot` on them, and
@@ -203,6 +206,9 @@ Run the checks matching your output mode:
    - When a browser preview/screenshot tool is available in the client, capture a
      screenshot of the rendered HTML page and visually inspect it via `read_file`.
 3. If any defect appears, run one targeted fix pass and verify once.
+4. Run `python <skill-dir>/scripts/distill_rule.py doctor --project-dir
+   "<workspace>"`. Treat `UNHEALTHY` as blocking; an unconfirmed style profile
+   is a warning that must be resolved at the Phase 0 confirmation gate.
 
 ---
 
